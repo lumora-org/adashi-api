@@ -29,9 +29,9 @@ Super Admin, Platform Admin, Organiser A, Organiser B, Member A (multi-group), M
 
 | Test | Expected | Status |
 |---|---|---|
-| Verify same contribution twice | no duplicate verification | ⬜ |
+| Verify same contribution twice | no duplicate verification | ✅ e2e (idempotent re-verify) |
 | Reverse already-reversed contribution | rejected | ⬜ |
-| Mark same payout sent twice | no duplicate payout/receipt | ⬜ |
+| Mark same payout sent twice | no duplicate payout/receipt | ✅ e2e `PAYOUT_NOT_PENDING`, 1 receipt row |
 | Duplicate refund | rejected / idempotent return | ⬜ |
 | Approve distribution twice | no duplicate distribution | ⬜ |
 | Idempotency key reused with different payload | 409 conflict | ⬜ |
@@ -47,7 +47,7 @@ Super Admin, Platform Admin, Organiser A, Organiser B, Member A (multi-group), M
 |---|---|
 | Two organisers activating same group | ⬜ |
 | Two admins verifying same purchase | ⬜ |
-| Two mark-sent requests same payout | ⬜ |
+| Two mark-sent requests same payout | ✅ sequential duplicate (parallel race still pending concurrency suite) |
 | Two withdrawal approvals | ⬜ |
 | Two distribution approvals | ⬜ |
 | Two entitlement consumptions | ⬜ |
@@ -56,16 +56,18 @@ Super Admin, Platform Admin, Organiser A, Organiser B, Member A (multi-group), M
 
 | Test | Expected | Status |
 |---|---|---|
-| D1 member confirms before deadline | `CONFIRMED_BY_MEMBER` | ⬜ |
-| D2 organiser early override | rejected, stays `SENT`, no event | ⬜ |
-| D3 organiser override after deadline + reason | `CONFIRMED_BY_ORGANISER` | ⬜ |
-| D4 dispute after override | dispute recorded, history preserved | ⬜ |
+| D1 member confirms before deadline | `CONFIRMED_BY_MEMBER` | ✅ e2e (incl. idempotent re-confirm) |
+| D2 organiser early override | rejected, stays `SENT`, no event | ✅ e2e `OVERRIDE_NOT_ALLOWED` (+ self-override `SELF_OVERRIDE_FORBIDDEN`) |
+| D3 organiser override after deadline + reason | `CONFIRMED_BY_ORGANISER` | ✅ e2e (injected clock, +49h) |
+| D4 dispute after override | dispute recorded, history preserved | ✅ e2e (DISPUTED blocks re-override; resolve restores prior state) |
 
 ## Results log
 
 | Date | Suite | Result | Notes |
 |---|---|---|---|
-| 2026-11-15 | `npm test` (unit) | ✅ 2 suites, 5 tests passed | env validation (3), AuthController register/login (2) |
+| 2026-11-15 | `npm run test:e2e` (auth+groups+billing+contributions) | ✅ 4 suites, 29 tests passed | auth (3) + groups (7) + billing/entitlements (7) + contributions/cycles (12) against local Postgres 18 |
+| 2026-11-15 | `npm test` (unit) | ✅ 3 suites, 10 tests passed | env validation (3), AuthController (2), money utils (5) |
 | 2026-11-15 | `npm run lint` | ✅ clean | eslint flat config, typescript-eslint recommended |
 | 2026-11-15 | `npm run build` | ✅ clean | nest build, strict tsconfig |
-| 2026-11-15 | `npm run test:e2e` | ⏸ skipped | requires local PostgreSQL — not available in current dev environment; suite auto-skips when DB unreachable |
+| 2026-11-15 | `npm run migration:run` | ✅ | `CreateUsersAndSessions`, `CreateGroupsMembershipsRounds`, `CreateBilling`, `CreateEntitlements`, `CreateAuditAndOutbox`, `CreateContributionsAndCycles`, `CreatePayoutsReceipts` applied |
+| 2026-11-15 | `npm run test:e2e` (full, Phase 6) | ✅ 5 suites, 39 tests passed | auth (3) + groups (7) + billing (7) + contributions (12) + payouts/receipts (10) against local Postgres 18; receipts generated async via outbox worker |

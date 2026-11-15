@@ -20,17 +20,19 @@ Strategy from specs 02 (core schema), 09 (financial model), 15 §12 (migration r
 | # | Migration | Contents |
 |---|---|---|
 | 1 | `CreateUsersAndSessions` | `users` (uuid, full_name, email unique, phone unique nullable, password_hash, account_status `ACTIVE\|SUSPENDED\|CLOSED`, verification fields, platform_role default `USER`, mfa fields, timestamps), `sessions`/`refresh_tokens` (hashed token, expiry, revoked_at) |
-| 2 | `CreateAuditAndOutbox` | `audit_logs` (append-only auth/admin events), `financial_audit_logs`, `outbox_events` (status, attempts, available_at, processed_at) |
-| 3 | `CreateGroupsMembershipsRounds` | `groups`, `memberships`, `invitations`, `group_rounds` (round status enum, unique activation constraints) |
-| 4 | `CreateBilling` | `billing_plans` (code unique, price, member_limit, is_active), `group_purchases` (amount snapshot, idempotency_key unique in scope, status enum), `group_purchase_payments` (evidence_file_key, unique provider ref) |
-| 5 | `CreateEntitlements` | `free_entitlements` (`uq_free_entitlement_user`, status, reservation cols), `free_entitlement_events` |
-| 6 | `CreateContributions` | `contributions` (membership_id, round_id, amounts expected/reported/verified, status enum, verified_by/at, rejection cols), `contribution_events`, `contribution_evidence` |
-| 7 | `CreateCycles` | `contribution_cycles` (round, sequence, due dates, beneficiary membership, status), `beneficiary_assignments` if separate |
+| 2 | `CreateGroupsMembershipsRounds` | `groups`, `memberships`, `invitations`, `group_rounds` (round status enum, unique activation constraints) |
+| 3 | `CreateBilling` | `billing_plans` (code unique, price, member_limit, is_active, seeded defaults), `group_purchases` (amount snapshot, `UQ(user_id, idempotency_key)`, status enum), `group_purchase_payments` (evidence_file_key, partial unique provider ref) |
+| 4 | `CreateEntitlements` | `free_entitlements` (`UQ(user_id, entitlement_type)`, status, reservation cols), `free_entitlement_events` |
+| 5 | `CreateAuditAndOutbox` | `audit_logs` (append-only auth/admin events), `financial_audit_logs`, `outbox_events` (status, attempts, available_at, processed_at) |
+| 6 | `CreateContributionsAndCycles` | `contribution_cycles` (round, sequence, due dates, beneficiary membership, status), `contributions` (membership_id, round_id, amounts expected/reported/verified, status enum, verified_by/at, rejection/reversal cols, partial uniques per membership+cycle / membership+round), `contribution_events`, `contribution_evidence` |
+| 7 | `CreateCycles` | *(merged into `CreateContributionsAndCycles`)* |
 | 8 | `CreatePayoutsReceipts` | `payouts` (amounts, status enum, sent_by/at, confirmation_deadline, confirmations, override cols), `payout_events`, `payout_disputes`, `payout_receipts` (`uq_payout_receipt_number`, `uq_payout_receipt_payout`, generation_status) |
 | 9 | `CreateDistributions` | `target_distributions`, `distribution_items` (`uq_distribution_member`) |
 | 10 | `CreateWithdrawalsRefunds` | `withdrawal_requests`, `settlements` (direction enum, calculation_snapshot JSONB), `refunds` (unique per settlement where required, amount ≤ settlement) |
 | 11 | `CreateNotifications` | `notifications`, `notification_preferences` |
 | 12 | `CreateIdempotencyAndIndexes` | `idempotency_keys` (key, actor, operation, fingerprint, response snapshot, unique (actor, operation, key)); partial indexes per doc 09 §14.4: contributions (round,status), payouts (round,status), payouts(confirmation_deadline) WHERE status='SENT', purchases (user, created), withdrawals (round,status), financial_audit (entity_type, entity_id, created_at DESC) |
+
+Status: 1–6 and 8 applied to local dev DB (2026-11-15). Row 8 was applied as `1732200000000-CreatePayoutsReceipts` (adds `payouts`, `payout_events`, `payout_disputes`, `payout_receipts`, and sequence `receipt_number_seq`). Sequence differs from the original draft; the table above records what was actually applied.
 
 ## Indexes (from doc 09 §14.4)
 

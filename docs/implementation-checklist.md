@@ -46,54 +46,56 @@ Done when: both apps start locally, connect to services, pass basic CI.
 
 ## Phase 3 — Groups, memberships, rounds
 
-- [ ] `Group` entity: `ROTATIONAL|TARGET_BASED`, `ORGANISER_COLLECTION|DIRECT_BENEFICIARY_COLLECTION`, settings JSON
-- [ ] Create/list/get/update/close group; group summary
-- [ ] `Invitation` + accept/reject (intended invitee only)
-- [ ] `Membership` statuses: `INVITED|PENDING|ACTIVE|WITHDRAWAL_PENDING|WITHDRAWN|REMOVED`
-- [ ] `GroupRound` statuses: `DRAFT|PENDING_PAYMENT|ACTIVE|IN_PROGRESS|AWAITING_DISTRIBUTION|COMPLETED|CANCELLED`
-- [ ] Group-access guard: derive permissions from ownership/membership, never global role
-- [ ] Member limit enforced against purchased plan
+- [x] `Group` entity: `ROTATIONAL|TARGET_BASED`, `ORGANISER_COLLECTION|DIRECT_BENEFICIARY_COLLECTION`, settings JSON
+- [x] Create/list/get/update/close group; group summary
+- [x] `Invitation` + accept/reject (intended invitee only, 14-day expiry)
+- [x] `Membership` statuses: `INVITED|PENDING|ACTIVE|WITHDRAWAL_PENDING|WITHDRAWN|REMOVED`
+- [x] `GroupRound` statuses: `DRAFT|PENDING_PAYMENT|ACTIVE|IN_PROGRESS|AWAITING_DISTRIBUTION|COMPLETED|CANCELLED`
+- [x] Group-access checks: derive permissions from ownership/membership, never global role
+- [ ] Member limit enforced against purchased plan (settings-based limit check done; plan link in Phase 4)
 - [ ] Frontend: create group, list, overview, invite, accept, members, settings
-- [ ] Tests: multi-group user, organiser/member separation, cross-group denial (IDOR), invitation expiry, member limit
+- [x] Tests: multi-group user, organiser/member separation, cross-group access prevention (IDOR), invitation flow (unit/e2e pending full matrix: invitation expiry, member limit)
 
 ## Phase 4 — Billing and free entitlement
 
-- [ ] `BillingPlan` entity + admin CRUD (prices configurable, not hard-coded)
-- [ ] `GroupPurchase` with plan/amount snapshot at creation, `idempotency_key`
-- [ ] `GroupPurchasePayment` attempts; private evidence upload
-- [ ] Manual payment verification by `PLATFORM_FINANCE`/admin only
-- [ ] `FreeEntitlement`: one per user (unique index), `AVAILABLE|RESERVED|USED` + `free_entitlement_events`
-- [ ] Reserve / activate / release endpoints; activation transactional (doc 09 §6.3)
-- [ ] Consumed entitlement never restored by group delete / round cancel
-- [ ] Upgrade = backend-calculated difference only
-- [ ] Round activation only after verified purchase or valid entitlement
+- [x] `BillingPlan` entity + seeded configurable prices (admin CRUD pending Phase 9)
+- [x] `GroupPurchase` with plan/amount snapshot at creation, `idempotency_key` unique per user
+- [x] `GroupPurchasePayment` attempts; private evidence upload (local disk, 5MB, image/pdf)
+- [x] Manual payment verification by `PLATFORM_FINANCE`/admin only (`PlatformRoleGuard`)
+- [x] `FreeEntitlement`: one per user (unique index), `AVAILABLE|RESERVED|USED` + `free_entitlement_events`
+- [x] Reserve / activate / release endpoints; activation transactional with row lock (doc 09 §6.3)
+- [x] Consumed entitlement never restored by group delete / round cancel (status stays USED; no restore path)
+- [x] Upgrade = backend-calculated difference only (kobo/bigint math)
+- [x] Round activation only after verified purchase or valid entitlement (`RoundActivationService`)
 - [ ] Frontend: plan selection, purchase summary, payment instructions, evidence upload, status, upgrade screen
-- [ ] Tests: one-time free, duplicate activation, expired reservation, duplicate verification, upgrade math, price snapshot, concurrency
+- [x] Tests: one-time free, duplicate activation, reservation conflict, early release denied, duplicate verification (idempotent), upgrade math, price snapshot, purchase IDOR (expired-reservation test pending clock injection)
 
 ## Phase 5 — Contributions and rotational cycles
 
-- [ ] `Contribution` linked to membership + round; statuses `EXPECTED|REPORTED|VERIFIED|REJECTED|OVERDUE|REVERSED`
-- [ ] Reported ≠ verified; only organiser/delegate verifies; never self-verify
-- [ ] `ContributionEvent` history + `ContributionEvidence` (private storage)
-- [ ] Report / evidence / verify / reject / reverse endpoints with transaction + audit + outbox
-- [ ] Schedule frequencies `DAILY|WEEKLY|BIWEEKLY|EVERY_THREE_WEEKS|MONTHLY`; due dates stored server-side
-- [ ] Cycle generation idempotent; beneficiary order validated against eligible memberships
+- [x] `Contribution` linked to membership + round; statuses `EXPECTED|REPORTED|VERIFIED|REJECTED|OVERDUE|REVERSED`
+- [x] Reported ≠ verified; only organiser verifies; never self-verify (`SELF_VERIFY_FORBIDDEN`)
+- [x] `ContributionEvent` history + `ContributionEvidence` (private storage)
+- [x] Report / evidence / verify / reject / reverse endpoints with transaction + audit + outbox
+- [x] Schedule frequencies `DAILY|WEEKLY|BIWEEKLY|EVERY_THREE_WEEKS|MONTHLY`; due dates stored server-side
+- [x] Cycle generation idempotent; beneficiary order validated against eligible memberships
+- [x] `audit_logs` + `financial_audit_logs` + `outbox_events` written in the same transaction as financial changes
 - [ ] Frontend: report payment, evidence upload, history, organiser verify queue, cycles, beneficiary order, summaries
-- [ ] Tests: reported vs verified, duplicate verification, reversal, schedule generation, concurrent verification
+- [x] Tests: reported vs verified, duplicate verification (idempotent), reversal, schedule generation + date math, IDOR (concurrent-verification lock test pending concurrency suite)
+- [ ] `OVERDUE` transition worker + delegated reviewer role (organiser cannot verify own report)
 
 ## Phase 6 — Payouts and receipts
 
-- [ ] `Payout` statuses `PENDING|SENT|CONFIRMED_BY_MEMBER|CONFIRMED_BY_ORGANISER|DISPUTED|CANCELLED`
-- [ ] Mark-sent transaction: lock row → validate → `SENT` → `sentAt` (server clock) → `confirmationDeadline = sentAt + 48h` → unique receipt record → payout event → audit → outbox → commit
-- [ ] Unique receipt per payout (`uq_payout_receipt_payout`), receipt number unique
-- [ ] Member confirm: beneficiary only, distinct state
-- [ ] Organiser confirm-on-behalf: only after deadline, mandatory reason, distinct state, beneficiary notified
-- [ ] Dispute: preserves all prior events; blocks unsafe auto-progression
-- [ ] Receipt PDF generated async (BullMQ), failure never rolls back payout
-- [ ] Receipt download: authorised, short-lived URL; states `GENERATING|AVAILABLE|FAILED|SUPERSEDED`
-- [ ] Injectable clock for 48h tests (no real waiting)
+- [x] `Payout` statuses `PENDING|SENT|CONFIRMED_BY_MEMBER|CONFIRMED_BY_ORGANISER|DISPUTED|CANCELLED`
+- [x] Mark-sent transaction: lock row → validate → `SENT` → `sentAt` (server clock) → `confirmationDeadline = sentAt + 48h` → unique receipt record → payout event → audit → outbox → commit
+- [x] Unique receipt per payout (`uq_payout_receipt_payout`), receipt number unique (DB sequence `receipt_number_seq` → `ADS-PAYOUT-YYYY-NNNNNN`)
+- [x] Member confirm: beneficiary only, distinct state (idempotent re-confirm returns same state)
+- [x] Organiser confirm-on-behalf: only after deadline, mandatory reason, distinct state; self-override forbidden; beneficiary notified via outbox event (delivery in Phase 10)
+- [x] Dispute: preserves all prior events; blocks override while `DISPUTED`; organiser resolution restores pre-dispute state with recorded decision
+- [x] Receipt PDF generated async (transactional outbox + SKIP LOCKED polling worker locally; BullMQ/Redis swap in Phase 10 — Redis not provisioned locally), failure never rolls back payout, retries with backoff up to 5 attempts
+- [x] Receipt download: authorised authenticated endpoint (signed URLs deferred to Phase 10), states `GENERATING|AVAILABLE|FAILED|SUPERSEDED`
+- [x] Injectable clock for 48h tests (no real waiting) — `ClockService`, overridden in e2e
 - [ ] Frontend: payout detail, mark sent, countdown (informational), override screen (disabled until backend deadline), dispute, receipt view/download
-- [ ] Tests: receipt atomicity, double mark-sent, member confirm, early override rejected, late override, dispute after override, PDF retry
+- [x] Tests: receipt atomicity, double mark-sent, member confirm, early override rejected, late override, dispute after override, PDF regenerate/retry
 
 ## Phase 7 — Target-based Adashi
 
@@ -162,8 +164,8 @@ Done when: both apps start locally, connect to services, pass basic CI.
 - [ ] Money as `NUMERIC` in DB, decimal strings in JSON, no JS float math
 - [ ] Transactions + row locks + unique constraints for every financial transition
 - [ ] Idempotency-Key header on all retriable financial operations
-- [ ] Audit record written in same transaction as financial change
-- [ ] Outbox event written in same transaction; workers idempotent
+- [x] Audit record written in same transaction as financial change (`AuditService.recordFinancial`)
+- [x] Outbox event written in same transaction (`AuditService.enqueue`; worker idempotency pending Phase 10)
 - [ ] No cascade deletes into financial history
 - [ ] Group isolation tested with IDOR tests per endpoint
 - [ ] Swagger updated with actual DTOs

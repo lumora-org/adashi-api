@@ -1,0 +1,18 @@
+export enum EntitlementType {
+  FREE_STARTER = 'FREE_STARTER',
+}
+
+export enum EntitlementStatus {
+  AVAILABLE = 'AVAILABLE',
+  RESERVED = 'RESERVED',
+  USED = 'USED',
+  REVOKED = 'REVOKED',
+}
+
+export enum EntitlementEventType {
+  RESERVED = 'RESERVED',
+  RELEASED = 'RELEASED',
+  CONSUMED = 'CONSUMED',
+  ACTIVATION_FAILED = 'ACTIVATION_FAILED',
+  ADMIN_CORRECTION = 'ADMIN_CORRECTION',
+}

@@ -1,6 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import * as request from 'supertest';
+import request from 'supertest';
 import { AppDataSource } from '../src/database/data-source';
 import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
@@ -23,6 +23,7 @@ describe('Auth (e2e)', () => {
       }).compile();
 
       app = moduleFixture.createNestApplication();
+      app.setGlobalPrefix('api/v1');
       app.useGlobalPipes(
         new ValidationPipe({
           whitelist: true,
@@ -33,7 +34,9 @@ describe('Auth (e2e)', () => {
       app.useGlobalInterceptors(new TransformInterceptor());
       app.useGlobalFilters(new AllExceptionsFilter());
       await app.init();
-    } catch {
+    } catch (err) {
+       
+      console.warn('e2e setup failed, tests will be skipped:', err);
       available = false;
     }
   });
