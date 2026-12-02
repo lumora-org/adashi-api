@@ -16,7 +16,7 @@ export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ type: 'varchar', length: 120 })
+  @Column({ name: 'full_name', type: 'varchar', length: 120 })
   fullName: string;
 
   @Column({ type: 'varchar', length: 255, unique: true })

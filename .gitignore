@@ -24,3 +24,6 @@ coverage/
 
 # ts
 *.tsbuildinfo
+
+# uploads (private payment evidence)
+storage/

@@ -1,0 +1,26 @@
+export enum PurchaseType {
+  INITIAL_ACTIVATION = 'INITIAL_ACTIVATION',
+  UPGRADE = 'UPGRADE',
+}
+
+export enum PurchaseStatus {
+  PENDING = 'PENDING',
+  PAYMENT_REPORTED = 'PAYMENT_REPORTED',
+  PAID = 'PAID',
+  FAILED = 'FAILED',
+  CANCELLED = 'CANCELLED',
+  REFUNDED = 'REFUNDED',
+}
+
+export enum PaymentAttemptStatus {
+  REPORTED = 'REPORTED',
+  VERIFIED = 'VERIFIED',
+  REJECTED = 'REJECTED',
+}
+
+export enum PlanCode {
+  STARTER = 'STARTER',
+  STANDARD = 'STANDARD',
+  PREMIUM = 'PREMIUM',
+  ENTERPRISE = 'ENTERPRISE',
+}

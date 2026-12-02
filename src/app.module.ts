@@ -7,7 +7,14 @@ import configuration from './config/configuration';
 import { envValidationSchema } from './config/env.validation';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { AuthModule } from './modules/auth/auth.module';
+import { AuditModule } from './modules/audit/audit.module';
+import { BillingModule } from './modules/billing/billing.module';
+import { ContributionsModule } from './modules/contributions/contributions.module';
+import { EntitlementsModule } from './modules/entitlements/entitlements.module';
+import { GroupsModule } from './modules/groups/groups.module';
 import { HealthModule } from './modules/health/health.module';
+import { PayoutsModule } from './modules/payouts/payouts.module';
+import { RoundsModule } from './modules/rounds/rounds.module';
 import { UsersModule } from './modules/users/users.module';
 
 @Module({
@@ -49,6 +56,13 @@ import { UsersModule } from './modules/users/users.module';
     HealthModule,
     UsersModule,
     AuthModule,
+    GroupsModule,
+    RoundsModule,
+    BillingModule,
+    EntitlementsModule,
+    AuditModule,
+    ContributionsModule,
+    PayoutsModule,
   ],
   providers: [
     {
